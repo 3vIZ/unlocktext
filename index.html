@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>UnlockText</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#f2f2f7;color:#171717;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}.app{max-width:430px;margin:0 auto}.top{display:flex;align-items:center;justify-content:space-between;margin:8px 2px 20px}.top h1{font-size:28px;margin:0;font-weight:700}.version{font-size:12px;color:#666}.panel{background:#fff;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.06)}label{display:block;font-size:14px;font-weight:600;margin-bottom:9px}input[type=text]{width:100%;font:17px -apple-system,BlinkMacSystemFont,Arial;padding:13px;border:1px solid #d1d1d6;border-radius:10px;outline:none}input:focus{border-color:#007aff}.hint{font-size:12px;color:#777;margin:8px 1px 0}.preview{height:330px;border-radius:14px;background:linear-gradient(160deg,#253b55,#111827 65%,#070b13);color:#fff;display:flex;flex-direction:column;align-items:center;padding:35px 14px 20px;text-align:center;position:relative;overflow:hidden}.date{font-size:15px;opacity:.9}.clock{font-size:64px;line-height:1.1;font-weight:200;letter-spacing:-2px;margin-top:7px}.preview-message{margin-top:auto;margin-bottom:12px;font-size:14px;text-shadow:0 1px 4px #000;max-width:100%;overflow-wrap:anywhere}.home{width:42px;height:42px;border:2px solid rgba(255,255,255,.65);border-radius:50%;margin-top:8px}.switchrow{display:flex;align-items:center;justify-content:space-between;font-size:15px}.switchrow input{width:22px;height:22px;accent-color:#007aff}.buttons{display:flex;gap:10px;margin-top:14px}button{border:0;border-radius:11px;padding:13px 12px;font-size:15px;font-weight:600;flex:1;background:#007aff;color:#fff}button.secondary{background:#e5e5ea;color:#111}.status{font-size:12px;color:#39734b;min-height:17px;margin-top:10px}.note{font-size:12px;line-height:1.5;color:#666;margin:18px 3px}.footer{text-align:center;color:#999;font-size:11px;margin:20px 0}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="top"><h1>UnlockText</h1><span class="version">iOS 10–14 editor</span></div>
+ <div class="panel">
+  <label for="message">Lock Screen Message</label>
+  <input id="message" type="text" maxlength="80" value="Press home to unlock" autocomplete="off" autocapitalize="sentences" placeholder="Type your message">
+  <p class="hint">Up to 80 characters. Changes appear in the preview.</p>
+ </div>
+ <div class="panel">
+  <label>Preview</label>
+  <div class="preview">
+   <div class="date">Tuesday, December 1</div>
+   <div class="clock">9:41</div>
+   <div class="preview-message" id="previewMessage">Press home to unlock</div>
+   <div class="home"></div>
+  </div>
+ </div>
+ <div class="panel">
+  <div class="switchrow"><span>Use custom message</span><input id="enabled" type="checkbox" checked></div>
+  <div class="buttons">
+   <button id="save">Save settings</button>
+   <button id="reset" class="secondary">Reset</button>
+  </div>
+  <div class="status" id="status" aria-live="polite"></div>
+ </div>
+
+ <div class="panel">
+  <label>Install package</label>
+  <p class="hint">The UnlockText editor Debian package is embedded in this HTML file.</p>
+  <button id="downloadDeb">Download UnlockText.deb</button>
+  <div class="status" id="packageStatus" aria-live="polite"></div>
+  <p class="hint">After downloading, open the .deb in Filza and choose Install. This package installs the editor only; it does not yet change the real SpringBoard lock-screen label.</p>
+ </div>
+ <p class="note"><strong>Important:</strong> This page saves your chosen text in Safari and lets you copy a settings value. HTML cannot modify SpringBoard by itself. A separate Cydia Substrate tweak must read this setting and replace the real lock-screen label.</p>
+ <div class="footer">UnlockText · Local editor</div>
+</div>
+<script>
+(function(){
+ var message=document.getElementById('message');
+ var preview=document.getElementById('previewMessage');
+ var enabled=document.getElementById('enabled');
+ var status=document.getElementById('status');
+ var defaultText='Press home to unlock';
+ function update(){preview.textContent=enabled.checked?(message.value||' '):defaultText;}
+ message.addEventListener('input',update);
+ enabled.addEventListener('change',update);
+ try{
+  var saved=localStorage.getItem('unlocktext.settings');
+  if(saved){var data=JSON.parse(saved);if(typeof data.message==='string')message.value=data.message;enabled.checked=data.enabled!==false;}
+ }catch(e){}
+ update();
+ document.getElementById('save').addEventListener('click',function(){
+  var data={message:message.value,enabled:enabled.checked};
+  try{localStorage.setItem('unlocktext.settings',JSON.stringify(data));status.textContent='Saved on this device.';}
+  catch(e){status.textContent='Could not save in this browser.';}
+  var exportText='UnlockText message: '+(enabled.checked?message.value:defaultText)+'\nEnabled: '+(enabled.checked?'true':'false');
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(exportText).then(function(){status.textContent='Saved. Settings text copied.';},function(){status.textContent='Saved on this device. Clipboard copy unavailable.';});}
+  else{status.textContent='Saved on this device. Clipboard copy may be unavailable in this browser.';}
+ });
+ document.getElementById('reset').addEventListener('click',function(){message.value=defaultText;enabled.checked=true;update();try{localStorage.removeItem('unlocktext.settings');}catch(e){}status.textContent='Reset to the default message.';});
+
+ // Embedded Debian package: generated from the matching UnlockText editor package.
+ var debBase64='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';
+ document.getElementById('downloadDeb').addEventListener('click',function(){
+  var binary=atob(debBase64);
+  var bytes=new Uint8Array(binary.length);
+  for(var i=0;i<binary.length;i++){bytes[i]=binary.charCodeAt(i);}
+  var blob=new Blob([bytes],{type:'application/vnd.debian.binary-package'});
+  var url=(window.URL||window.webkitURL).createObjectURL(blob);
+  var link=document.createElement('a');
+  link.href=url;link.download='UnlockText-Editor-1.0.0.deb';
+  document.body.appendChild(link);link.click();document.body.removeChild(link);
+  document.getElementById('packageStatus').textContent='Package download requested. If Safari previews it, use Share > Save to Files.';
+  window.setTimeout(function(){(window.URL||window.webkitURL).revokeObjectURL(url);},15000);
+ });
+})();
+</script>
+</body>
+</html>
